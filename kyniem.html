@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Kỷ niệm – Đêm Rằm Việt Nam</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Charm:wght@400;700&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="wrap">
+  <p class="eyebrow">Chuyện xưa còn sáng</p>
+  <h1>Kho kỷ niệm</h1>
+  <p class="mu">Mỗi chiếc đèn là một miền ký ức. Cùng kể lại mùa trăng của bạn (+8🏮 khi đăng).</p>
+
+  <form class="card" id="f" style="margin-top:14px">
+    <label for="t">Tiêu đề</label>
+    <input type="text" id="t" maxlength="80" placeholder="Ví dụ: Mùa trăng bên bà">
+    <label for="s" style="display:block;margin-top:12px">Lời kể</label>
+    <textarea id="s" maxlength="500" placeholder="Hãy kể về chiếc đèn, người thân hay con đường rước đèn bạn nhớ nhất..."></textarea>
+    <div class="cn"><span id="sc">0</span> / 500</div>
+    <label for="p" style="display:block;margin-top:8px">Ảnh kỷ niệm (không bắt buộc)</label>
+    <input type="file" id="p" accept="image/*">
+    <div id="pvImg" style="margin-top:10px" hidden></div>
+    <p class="er" id="er" role="alert"></p>
+    <div class="row"><button class="btn" type="submit">Gửi kỷ niệm +8🏮</button></div>
+  </form>
+
+  <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:26px">
+    <h2>Những mùa trăng được nhớ</h2>
+    <span class="mu" id="total"></span>
+  </div>
+  <div class="grid" id="gr"></div>
+</main>
+
+<script src="shared.js"></script>
+<script>
+boot('kyniem');
+
+function R(){
+  const uv=userVotes();
+  const M=[...STATE.memories].sort((a,b)=>b.votes-a.votes||b.id-a.id);
+  $('#total').textContent=`${M.length} câu chuyện`;
+  $('#gr').innerHTML=M.length?M.map(m=>{
+    const liked=uv.memories.includes(m.id);
+    const long=(m.s||'').length>150;
+    return `<article class="card">
+      ${m.img?`<img src="${m.img}" alt="Ảnh kỷ niệm ${esc(m.t)}" style="width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:10px;margin-bottom:8px">`:''}
+      <h3>${esc(m.t)}</h3>
+      <p class="story-clamp" id="st-${m.id}" style="margin:6px 0">${esc(m.s)}</p>
+      ${long?`<button type="button" class="btn ghost" style="padding:3px 10px;font-size:12px;margin-bottom:8px" data-exp="${m.id}">Đọc thêm</button>`:''}
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+        <small class="mu">✦ ${esc(m.author||'Bạn')}</small>
+        <button type="button" class="vote-chip" data-mv="${m.id}" ${liked?'disabled':''}>${liked?'✓ Đã thích':'♡ Tặng +2🏮'} · ${m.votes}</button>
+      </div>
+    </article>`;
+  }).join(''):'<p class="mu">Chưa có kỷ niệm. Hãy viết kỷ niệm đầu tiên.</p>';
+}
+
+function shrink(f){
+  return new Promise(ok=>{
+    const im=new Image();
+    im.onload=()=>{
+      const r=Math.min(1,800/im.width),c=document.createElement('canvas');
+      c.width=im.width*r;c.height=im.height*r;
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+      ok(c.toDataURL('image/jpeg',.72));
+    };
+    im.onerror=()=>ok('');
+    im.src=URL.createObjectURL(f);
+  });
+}
+
+$('#s').oninput=()=>$('#sc').textContent=$('#s').value.length;
+$('#p').onchange=async()=>{
+  const f=$('#p').files[0];
+  if(!f){$('#pvImg').hidden=true;$('#pvImg').innerHTML='';return}
+  const src=await shrink(f);
+  if(src){$('#pvImg').hidden=false;$('#pvImg').innerHTML=`<img src="${src}" alt="Xem trước ảnh" style="max-height:160px;border-radius:10px">`}
+};
+
+$('#f').onsubmit=async e=>{
+  e.preventDefault();
+  const t=$('#t').value.trim(),s=$('#s').value.trim();
+  if(!t||!s){$('#er').textContent='Hãy điền tiêu đề và lời kể.';return}
+  if(!requireLogin())return;
+  const f=$('#p').files[0],img=f?await shrink(f):'';
+  const u=currentUser();
+  STATE.memories.unshift({id:Date.now(),t,s,img,author:u.name,authorId:u.id,votes:0});
+  u.memories++;
+  if(!saveState()){$('#er').textContent='Bộ nhớ đầy, hãy thử ảnh nhỏ hơn.';return}
+  addPoints(8,'Chia sẻ kỷ niệm');
+  $('#er').textContent='';$('#pvImg').hidden=true;$('#pvImg').innerHTML='';
+  e.target.reset();$('#sc').textContent='0';R();
+};
+
+$('#gr').onclick=e=>{
+  const exp=e.target.closest('[data-exp]');
+  if(exp){
+    const p=$(`#st-${exp.dataset.exp}`);
+    const open=p.classList.toggle('open');
+    exp.textContent=open?'Thu gọn':'Đọc thêm';
+    return;
+  }
+  const mv=e.target.closest('[data-mv]');
+  if(mv){
+    if(!requireLogin())return;
+    const id=+mv.dataset.mv,uv=userVotes(),m=STATE.memories.find(x=>x.id===id);
+    if(!m||uv.memories.includes(id))return;
+    if(m.authorId===currentUser().id){toast('Kỷ niệm của bạn không thể tự bình chọn.',true);return}
+    m.votes++;uv.memories.push(id);currentUser().votesGiven++;
+    const author=STATE.users.find(u=>u.id===m.authorId);
+    if(author){author.points+=3;author.votesReceived++}
+    saveState();addPoints(2,'Bình chọn kỷ niệm');R();
+  }
+};
+
+document.addEventListener('dr-auth-change',R);
+R();
+</script>
+</body>
+</html>

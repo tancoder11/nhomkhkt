@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Sáng tạo – Đêm Rằm Việt Nam</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Charm:wght@400;700&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="wrap st">
+  <section class="pv">
+    <div id="pv" class="frame"></div>
+    <span id="tag" class="tag" hidden>Ảnh minh họa vector · chế độ không cần máy chủ AI</span>
+    <p class="mu" style="margin:10px 0 0;font-size:14px">📊 Thưởng: <strong style="color:var(--gold)">+10🏮</strong> khi lưu vào Triển lãm, <strong style="color:var(--gold)">+5🏮</strong> mỗi lượt bình chọn nhận được.</p>
+    <div class="row" id="acts" hidden>
+      <button class="btn" id="sv" type="button">Lưu vào Triển lãm (+10🏮)</button>
+      <button class="btn ghost" id="dl" type="button">Tải ảnh về</button>
+    </div>
+  </section>
+  <section class="card">
+    <div class="prog" id="prog"></div>
+    <h1 id="ttl"></h1>
+    <div id="pn"></div>
+    <p class="er" id="er" role="alert"></p>
+    <div class="row">
+      <button class="btn ghost" id="bk" type="button">Quay lại</button>
+      <button class="btn" id="nx" type="button">Tiếp tục</button>
+    </div>
+  </section>
+</main>
+
+<script src="shared.js"></script>
+<script>
+boot('sangtao');
+const S={sh:'',c:'',sc:'',name:'',desc:''};
+const T=['Thể loại đèn','Màu sắc','Bối cảnh','Tên tác phẩm','Mô tả lồng đèn','Xem lại và tạo'];
+const E=['Hãy chọn một thể loại đèn.','Hãy chọn một màu sắc.','Hãy chọn một bối cảnh.','Hãy đặt tên cho tác phẩm.'];
+const NM=['Ánh trăng trên sông Hoài','Cá chép vượt sóng trăng','Đêm rằm phố cổ','Ngôi sao nhỏ của em','Thỏ ngọc đón trăng','Kéo quân đêm Trung thu','Lụa vàng phố Hội'];
+const DS=['Chiếc đèn nhỏ thắp sáng đêm rằm, mang theo ước mơ của em.','Ánh đèn ấm áp giữa đêm trăng, gợi nhớ Trung thu tuổi thơ.','Đèn lung linh bên khung cảnh quen thuộc, như lời chúc bình yên.'];
+let i=0,done=false;
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const pv=()=>{ $('#pv').innerHTML=art(S.sh||'star',S.c||'#FFD700',S.sc||'hoian',true); };
+
+function R(){
+  $('#prog').innerHTML=T.slice(0,5).map((_,k)=>'<i class="'+(k<i?'d':k===i?'n':'')+'"></i>').join('');
+  $('#ttl').textContent=i<5?'Bước '+(i+1)+'/5 · '+T[i]:T[5];
+  $('#er').textContent='';
+  let h='';
+  if(i===0)h='<div class="opts">'+LAN.map(([k,n])=>`<button type="button" class="opt${S.sh===k?' on':''}" data-k="sh" data-v="${k}">${mini(k,S.c||'#D84B2A')}<span>${esc(n)}</span></button>`).join('')+'</div>';
+  if(i===1)h='<div class="opts c5">'+COL.map(([n,c])=>`<button type="button" class="opt${S.c===c?' on':''}" data-k="c" data-v="${c}"><span class="sw" style="background:${c}"></span><span>${esc(n)}</span></button>`).join('')+'</div>';
+  if(i===2)h='<div class="opts c2">'+SCN.map(([k,n])=>`<button type="button" class="opt${S.sc===k?' on':''}" data-k="sc" data-v="${k}">${art(S.sh||'star',S.c||'#FFD700',k)}<span>${esc(n)}</span></button>`).join('')+'</div>';
+  if(i===3)h=`<label for="nm">Tên tác phẩm</label><input type="text" id="nm" maxlength="60" value="${esc(S.name)}" placeholder="Ví dụ: Ngôi sao đêm Hội An"><div class="cn" id="c1"></div><div class="row"><button type="button" class="btn ghost" id="g1">Gợi ý tên</button></div>`;
+  if(i===4)h=`<label for="ds">Mô tả lồng đèn (không bắt buộc)</label><textarea id="ds" maxlength="200" placeholder="Ví dụ: Vẽ hoa sen, gắn tua rua...">${esc(S.desc)}</textarea><div class="cn" id="c2"></div><div class="row"><button type="button" class="btn ghost" id="g2">Gợi ý mô tả</button></div>`;
+  if(i===5)h=`<dl><dt>Thể loại</dt><dd>${esc(nameOf(LAN,S.sh))}</dd><dt>Màu sắc</dt><dd>${esc(nameOf(COL.map(([n,c])=>[c,n]),S.c))}</dd><dt>Bối cảnh</dt><dd>${esc(nameOf(SCN,S.sc))}</dd><dt>Tên</dt><dd>${esc(S.name)}</dd><dt>Mô tả</dt><dd>${esc(S.desc)||'—'}</dd></dl><div class="row"><button type="button" class="btn" id="go">${done?'Tạo lại':'🎨 Tạo lồng đèn'}</button></div>`;
+
+  $('#pn').innerHTML=h;
+  $('#bk').hidden=i===0;
+  $('#nx').hidden=i===5;
+  $('#acts').hidden=$('#tag').hidden=!done;
+  pv();
+
+  const n1=$('#nm'),n2=$('#ds');
+  if(n1){const u=()=>{S.name=n1.value;$('#c1').textContent=n1.value.length+'/60'};n1.oninput=u;u();$('#g1').onclick=()=>{n1.value=rnd(NM);u()}}
+  if(n2){const u=()=>{S.desc=n2.value;$('#c2').textContent=n2.value.length+'/200'};n2.oninput=u;u();$('#g2').onclick=()=>{n2.value=rnd(DS);u()}}
+  if(i===5)$('#go').onclick=gen;
+}
+
+$('#pn').onclick=e=>{
+  const b=e.target.closest('[data-k]');
+  if(b){S[b.dataset.k]=b.dataset.v;done=false;R()}
+};
+$('#nx').onclick=()=>{
+  const v=[S.sh,S.c,S.sc,S.name.trim()];
+  if(i<4&&!v[i]){$('#er').textContent=E[i];return}
+  i++;R();
+};
+$('#bk').onclick=()=>{i--;R()};
+
+async function gen(){
+  const b=$('#go');b.disabled=true;b.classList.add('load');b.textContent='Đang tạo…';$('#er').textContent='';
+  await new Promise(r=>setTimeout(r,850));
+  done=true;$('#tag').hidden=$('#acts').hidden=false;
+  const s=$('#sv');s.disabled=false;s.textContent='Lưu vào Triển lãm (+10🏮)';
+  pv();b.disabled=false;b.classList.remove('load');b.textContent='Tạo lại';
+}
+
+$('#sv').onclick=e=>{
+  if(!requireLogin())return;
+  const u=currentUser();
+  STATE.works.unshift({
+    id:Date.now(),sh:S.sh,c:S.c,sc:S.sc,
+    name:S.name.trim(),desc:S.desc.trim(),
+    author:u.name,authorId:u.id,votes:0,demo:1,createdAt:Date.now()
+  });
+  u.lanterns++;
+  saveState();addPoints(10,'Tạo lồng đèn mới');
+  e.target.textContent='Đã lưu vào Triển lãm ✓';
+  e.target.disabled=true;
+};
+
+$('#dl').onclick=()=>{
+  const im=new Image();
+  im.onload=()=>{
+    const c=document.createElement('canvas');c.width=1280;c.height=720;
+    c.getContext('2d').drawImage(im,0,0,1280,720);
+    const a=document.createElement('a');a.href=c.toDataURL('image/png');a.download='long-den.png';a.click();
+  };
+  im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(art(S.sh,S.c,S.sc,false));
+};
+
+R();
+</script>
+</body>
+</html>

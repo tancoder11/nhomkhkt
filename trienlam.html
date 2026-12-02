@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Triển lãm – Đêm Rằm Việt Nam</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Charm:wght@400;700&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="wrap">
+  <h1>Triển lãm lồng đèn</h1>
+  <p class="mu">Chiêm ngưỡng và bình chọn cho các mẫu đèn Trung Thu (+2🏮 khi bình chọn, +5🏮 cho tác giả).</p>
+
+  <section aria-labelledby="lbTitle" style="margin-top:18px">
+    <p class="eyebrow">Đang được yêu thích</p>
+    <h2 id="lbTitle">Top bình chọn</h2>
+    <div class="leaderboard" id="lbList"></div>
+  </section>
+
+  <div class="tabs" style="justify-content:space-between">
+    <div class="tabs" style="margin:0">
+      <button class="btn on" type="button" data-g="ai">Sản phẩm sáng tạo</button>
+      <button class="btn" type="button" data-g="lop">Sản phẩm của lớp</button>
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mu)">
+      Sắp xếp
+      <select id="sortSel" style="width:auto">
+        <option value="popular">Nhiều bình chọn</option>
+        <option value="recent">Mới nhất</option>
+      </select>
+    </label>
+  </div>
+
+  <p class="mu" id="nt"></p>
+  <div class="grid" id="gr"></div>
+
+  <dialog id="lb">
+    <div id="lbc"></div>
+    <div class="row"><button class="btn" id="cl" type="button">Đóng</button></div>
+  </dialog>
+</main>
+
+<script src="shared.js"></script>
+<script>
+boot('trienlam');
+let g='ai';
+
+function renderLeaderboard(){
+  const top=[...STATE.works].filter(w=>w.votes>0).sort((a,b)=>b.votes-a.votes||b.createdAt-a.createdAt).slice(0,3);
+  if(!top.length){$('#lbList').innerHTML='<p class="mu">Chưa có lượt bình chọn nào.</p>';return}
+  $('#lbList').innerHTML=top.map((w,i)=>`
+    <article class="lb-item">
+      <span class="lb-rank">${['🥇','🥈','🥉'][i]}</span>
+      <div class="lb-thumb">${art(w.sh,w.c,w.sc)}</div>
+      <div>
+        <strong style="color:var(--gold);display:block">${esc(w.name)}</strong>
+        <small class="mu">${esc(w.author||'Bạn')} · ♥ ${w.votes} lượt</small>
+      </div>
+    </article>`).join('');
+}
+
+function R(){
+  renderLeaderboard();
+  const sort=$('#sortSel').value;
+  if(g==='lop'){
+    $('#nt').textContent='Góc trưng bày ảnh sản phẩm thực tế của các lớp (sẵn sàng bổ sung ảnh chụp từ trường).';
+    $('#gr').innerHTML='<div class="card"><p class="mu" style="margin:0">Chưa có ảnh sản phẩm thực tế của lớp trong bản offline này. Bạn có thể chuyển sang tab <strong>Sản phẩm sáng tạo</strong> hoặc vào mục <a href="sangtao.html" style="color:var(--gold)">Sáng tạo</a> để tạo đèn mới.</p></div>';
+    return;
+  }
+  $('#nt').textContent='Dữ liệu bình chọn và tác phẩm được lưu trực tiếp trên trình duyệt của bạn.';
+  const uv=userVotes();
+  const W=[...STATE.works].sort((a,b)=>sort==='popular'?(b.votes-a.votes||b.createdAt-a.createdAt):(b.createdAt-a.createdAt));
+  $('#gr').innerHTML=W.length?W.map(w=>{
+    const voted=uv.works.includes(w.id);
+    return `<article class="card click" data-id="${w.id}" tabindex="0">
+      <div class="frame">${art(w.sh,w.c,w.sc)}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <h3>${esc(w.name)}</h3>
+        <span style="color:var(--gold);font-weight:700;white-space:nowrap">♥ ${w.votes}</span>
+      </div>
+      <p class="mu" style="margin:2px 0 10px;font-size:13px">${esc(nameOf(LAN,w.sh))} · Tác giả: ${esc(w.author||'Bạn')}</p>
+      <button class="vote-chip" type="button" data-vote="${w.id}" ${voted?'disabled':''}>${voted?'✓ Đã bình chọn':'♡ Bình chọn · +2🏮'}</button>
+    </article>`;
+  }).join(''):'<p class="mu">Chưa có tác phẩm. Vào mục Sáng tạo để làm chiếc đèn đầu tiên.</p>';
+}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-g]');
+  if(t){g=t.dataset.g;$$('[data-g]').forEach(b=>b.classList.toggle('on',b===t));R();return}
+
+  const vb=e.target.closest('[data-vote]');
+  if(vb){
+    e.stopPropagation();
+    if(!requireLogin())return;
+    const id=+vb.dataset.vote,uv=userVotes(),w=STATE.works.find(x=>x.id===id);
+    if(!w||uv.works.includes(id))return;
+    if(w.authorId===currentUser().id){toast('Hãy dành lượt bình chọn cho tác phẩm khác nhé.',true);return}
+    w.votes++;uv.works.push(id);currentUser().votesGiven++;
+    const author=STATE.users.find(u=>u.id===w.authorId);
+    if(author){author.points+=5;author.votesReceived++}
+    saveState();addPoints(2,'Bình chọn tác phẩm');R();return;
+  }
+
+  const c=e.target.closest('.card[data-id]');
+  if(c){
+    const w=STATE.works.find(x=>x.id===+c.dataset.id);if(!w)return;
+    $('#lbc').innerHTML=`<div class="frame">${art(w.sh,w.c,w.sc,true)}</div><h2 style="margin-top:12px">${esc(w.name)}</h2><p class="mu">${esc(nameOf(LAN,w.sh))} · ${esc(nameOf(SCN,w.sc))} · Tác giả: ${esc(w.author||'Bạn')} · ♥ ${w.votes} lượt bình chọn</p><p>${esc(w.desc||'Không có mô tả thêm.')}</p>`;
+    $('#lb').showModal();
+  }
+});
+$('#sortSel').onchange=R;
+$('#cl').onclick=()=>$('#lb').close();
+$('#lb').onclick=e=>{if(e.target===$('#lb'))$('#lb').close()};
+document.addEventListener('dr-auth-change',R);
+R();
+</script>
+</body>
+</html>

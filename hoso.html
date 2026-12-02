@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Hồ sơ – Đêm Rằm Việt Nam</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Charm:wght@400;700&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="wrap">
+  <p class="eyebrow">Hành trình của bạn</p>
+  <h1>Hồ sơ cá nhân</h1>
+  <p class="mu">Mỗi đóng góp làm mùa trăng của chúng ta sáng hơn.</p>
+  <div id="profileMount" style="margin-top:16px"></div>
+</main>
+
+<script src="shared.js"></script>
+<script>
+boot('hoso');
+
+const LEVELS=[
+  ['bronze','🥉','Người mới',0],
+  ['silver','🥈','Thợ đèn',51],
+  ['gold','🥇','Nghệ nhân',151],
+  ['master','👑','Nghệ nhân ưu tú',301]
+];
+
+function downloadCert(u){
+  const c=document.createElement('canvas');c.width=1200;c.height=800;
+  const x=c.getContext('2d');
+  x.fillStyle='#0A0D18';x.fillRect(0,0,1200,800);
+  x.strokeStyle='#FFD700';x.lineWidth=6;x.strokeRect(36,36,1128,728);
+  x.lineWidth=2;x.strokeRect(52,52,1096,696);
+  x.fillStyle='#FFD700';x.textAlign='center';
+  x.font='700 28px Inter,sans-serif';x.fillText('HỘI TRĂNG ĐÊM RẰM VIỆT NAM',600,150);
+  x.font='700 68px Charm,serif';x.fillText('Chứng nhận',600,250);
+  x.fillStyle='#F5EAD9';x.font='400 26px Inter,sans-serif';x.fillText('Trân trọng ghi nhận đóng góp gìn giữ ánh đèn truyền thống của',600,340);
+  x.fillStyle='#FFD700';x.font='700 56px Charm,serif';x.fillText(u.name,600,440);
+  x.fillStyle='#B8AE9C';x.font='600 24px JetBrains Mono,monospace';x.fillText(`${badgeName(badgeFor(u.points)).toUpperCase()} · ${u.points} ĐIỂM TÍCH LŨY`,600,530);
+  x.font='400 22px Inter,sans-serif';x.fillText('🏮 Đêm Rằm Việt Nam · Hành trình ánh sáng',600,660);
+  const a=document.createElement('a');a.href=c.toDataURL('image/png');a.download='chung-nhan-dem-ram.png';a.click();
+}
+
+function renderProfile(){
+  const m=$('#profileMount'),u=currentUser();
+  if(!u){
+    m.innerHTML=`<div class="card" style="text-align:center;padding:36px 22px">
+      <div style="font-size:48px">🌙</div>
+      <h2>Đăng nhập để xem hành trình của bạn</h2>
+      <p class="mu">Tích lũy điểm lồng đèn 🏮, lưu bộ sưu tập và mở khóa chứng nhận người gìn giữ ánh đèn.</p>
+      <div class="row" style="justify-content:center">
+        <button class="btn" id="pLogin" type="button">Đăng nhập / Đăng ký</button>
+        <button class="btn ghost" id="pDemo" type="button">Dùng nhanh tài khoản Demo (Minh)</button>
+      </div>
+    </div>`;
+    $('#pLogin').onclick=openAuthModal;
+    $('#pDemo').onclick=()=>{STATE.currentUserId=1;saveState();renderHeaderUser();renderProfile();toast('Đã đăng nhập tài khoản Demo: Minh 🥈')};
+    return;
+  }
+
+  const b=badgeFor(u.points),next=LEVELS.find(l=>l[3]>u.points),low=LEVELS.filter(l=>l[3]<=u.points).at(-1);
+  const pct=next?Math.min(100,((u.points-low[3])/(next[3]-low[3]))*100):100;
+  const mine=STATE.works.filter(w=>w.authorId===u.id);
+
+  m.innerHTML=`
+    <div class="card" style="display:flex;gap:20px;align-items:center;flex-wrap:wrap;justify-content:space-between">
+      <div style="display:flex;gap:16px;align-items:center;flex:1;min-width:240px">
+        <div style="font-size:48px">${badgeIcon(b)}</div>
+        <div style="flex:1">
+          <p class="eyebrow">Hạng hiện tại · ${badgeName(b)}</p>
+          <h2 style="margin:0">${esc(u.name)}</h2>
+          <p style="margin:4px 0;color:var(--gold);font-weight:700">${u.points} 🏮 điểm tích lũy</p>
+          <div class="bar-bg"><span class="bar-fill" style="width:${pct}%"></span></div>
+          <small class="mu">${next?`Còn ${next[3]-u.points} điểm để đạt ${next[2]}`:'Bạn đã chạm đỉnh bảng danh hiệu!'}</small>
+        </div>
+      </div>
+      <button class="btn ghost" id="logoutBtn" type="button">Đăng xuất</button>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-box"><span>🏮</span><b>${u.lanterns}</b><small class="mu">Đèn đã tạo</small></div>
+      <div class="stat-box"><span>📖</span><b>${u.memories}</b><small class="mu">Kỷ niệm đã kể</small></div>
+      <div class="stat-box"><span>♡</span><b>${u.votesGiven}</b><small class="mu">Lượt đã trao</small></div>
+      <div class="stat-box"><span>✦</span><b>${u.votesReceived}</b><small class="mu">Lượt nhận được</small></div>
+    </div>
+
+    <section style="margin-top:22px">
+      <h2>Những chiếc đèn của ${esc(u.name)}</h2>
+      ${mine.length?`<div class="grid">${mine.map(w=>`<article class="card"><div class="frame">${art(w.sh,w.c,w.sc)}</div><h3>${esc(w.name)}</h3><small class="mu">${w.votes} lượt bình chọn</small></article>`).join('')}</div>`:`<div class="card"><p class="mu" style="margin:0">Bạn chưa tạo chiếc đèn nào. <a href="sangtao.html" style="color:var(--gold)">Vào xưởng sáng tạo →</a></p></div>`}
+    </section>
+
+    <section style="margin-top:24px">
+      <h2>Hành trình danh hiệu</h2>
+      <div class="badge-grid">
+        ${LEVELS.map(l=>`<div class="badge-item${u.points>=l[3]?' unlocked':''}">
+          <div style="font-size:28px">${u.points>=l[3]?l[1]:'🔒'}</div>
+          <strong style="display:block;color:var(--gold)">${l[2]}</strong>
+          <small class="mu">${l[3]} điểm</small>
+        </div>`).join('')}
+      </div>
+    </section>
+
+    <section style="margin-top:24px">
+      <div class="cert-box${u.points<51?' locked':''}">
+        <p class="eyebrow">Kỷ vật của mùa trăng</p>
+        <h2>Chứng nhận người gìn giữ ánh đèn</h2>
+        <p class="mu">Ghi lại dấu ấn bạn đã góp vào hội trăng năm nay.</p>
+        <p style="font:700 24px Charm,serif;color:var(--gold);margin:8px 0">${esc(u.name)} · ${u.points} 🏮</p>
+        ${u.points>=51?'<button class="btn" id="certBtn" type="button">Tải ảnh chứng nhận</button>':`<span class="tag">🔒 Mở khóa ở mốc 51 điểm · còn ${51-u.points} điểm</span>`}
+      </div>
+    </section>
+
+    <div class="row" style="justify-content:flex-end;margin-top:20px">
+      <button class="btn ghost" id="resetBtn" type="button" style="font-size:13px;padding:6px 14px">Đặt lại dữ liệu demo</button>
+    </div>
+  `;
+
+  $('#logoutBtn').onclick=()=>{STATE.currentUserId=null;saveState();renderHeaderUser();renderProfile();toast('Đã đăng xuất.')};
+  const cb=$('#certBtn');if(cb)cb.onclick=()=>downloadCert(u);
+  $('#resetBtn').onclick=()=>{if(confirm('Khôi phục toàn bộ dữ liệu demo ban đầu?')){localStorage.removeItem(STATE_KEY);location.reload()}};
+}
+
+document.addEventListener('dr-auth-change',renderProfile);
+renderProfile();
+</script>
+</body>
+</html>

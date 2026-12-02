@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Khám phá – Đêm Rằm Việt Nam</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Charm:wght@400;700&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="wrap">
+  <h1>Khám phá các loại đèn</h1>
+  <p class="mu">Mỗi khung hình lồng đèn gắn liền với một tập podcast trong chuỗi <em>Hành trình ánh sáng</em>. Bấm ▶ trong khung để nghe.</p>
+
+  <div class="car">
+    <div class="frame" id="fr">
+      <span class="frame-badge" id="fc">1 / 7</span>
+      <div id="sl"></div>
+      <div class="pod" id="pod">
+        <button class="pill" id="pl" type="button"></button>
+        <div class="big">
+          <button class="min" id="mi" type="button" aria-label="Thu nhỏ podcast">–</button>
+          <small id="ph">PODCAST THEO ĐÈN</small>
+          <h3 id="pt"></h3>
+          <small id="pd"></small>
+          <div class="pod-parts" id="pparts" hidden></div>
+          <div class="pr">
+            <button class="pp" id="pp" type="button" aria-label="Phát podcast">▶</button>
+            <input type="range" id="sk" min="0" max="100" value="0" aria-label="Tua podcast">
+            <small id="tm">00:00 / 00:00</small>
+          </div>
+          <div class="pr">
+            <span aria-hidden="true">🔊</span>
+            <input type="range" id="vl" min="0" max="100" aria-label="Âm lượng podcast">
+          </div>
+        </div>
+      </div>
+    </div>
+    <button class="arr" style="left:-10px" id="pr" type="button" aria-label="Đèn trước">‹</button>
+    <button class="arr" style="right:-10px" id="nt" type="button" aria-label="Đèn sau">›</button>
+  </div>
+
+  <div class="dots" id="dt"></div>
+
+  <div class="card" style="margin-top:16px">
+    <h2 id="sn" style="margin:0"></h2>
+    <p id="sd" style="margin:6px 0 0;color:var(--mu)"></p>
+  </div>
+
+  <!-- Góc lắng nghe (tương ứng special-podcast-card trên web mẫu) -->
+  <section class="special-podcast-card" aria-label="Podcast đặc biệt">
+    <div class="special-podcast-art" aria-hidden="true"><span>☾</span><i>♪</i></div>
+    <div class="special-podcast-content">
+      <p class="eyebrow">Góc lắng nghe · Trạm dừng chân cuối cùng</p>
+      <h2>Khi truyền thống bước vào tương lai</h2>
+      <p>Một lời mời cùng nghĩ về cách những chiếc lồng đèn truyền thống tiếp tục tỏa sáng trong nhịp sống hôm nay.</p>
+      <div class="special-podcast-controls">
+        <button id="spPlay" type="button" aria-label="Phát podcast Khi truyền thống bước vào tương lai">▶</button>
+        <div class="special-podcast-track">
+          <input id="spProg" type="range" min="0" max="100" value="0" aria-label="Tua podcast đặc biệt">
+          <div class="special-podcast-times">
+            <span id="spCur">00:00</span>
+            <span id="spDur">02:11</span>
+          </div>
+        </div>
+      </div>
+      <audio id="spAudio" preload="metadata" src="audio/podcast-truyen-thong.m4a"></audio>
+      <small class="mu" style="display:block;margin-top:8px">Tập kết của chuỗi podcast Hành trình ánh sáng.</small>
+    </div>
+  </section>
+
+  <!-- Câu hỏi mùa trăng (tương ứng comments-panel trên web mẫu) -->
+  <section class="card comments-panel" aria-labelledby="cmtHeading">
+    <p class="eyebrow">Một câu hỏi mùa trăng</p>
+    <h2 id="cmtHeading">Theo bạn, làm sao giữ nét đẹp lồng đèn?</h2>
+    <p class="mu" style="margin-top:0">Chia sẻ một ý tưởng nhỏ để ánh sáng truyền thống đi xa hơn (+3🏮 khi đăng).</p>
+    <form id="cmtForm">
+      <textarea id="cmtInput" maxlength="200" placeholder="Mình nghĩ rằng..." required></textarea>
+      <div class="row" style="justify-content:space-between;margin-top:8px">
+        <small class="mu"><span id="cmtCount">0</span> / 200</small>
+        <button class="btn" type="submit">Gửi ý kiến +3🏮</button>
+      </div>
+      <p class="er" id="cmtErr" role="alert"></p>
+    </form>
+    <div id="cmtList"></div>
+  </section>
+</main>
+
+<script src="shared.js"></script>
+<script>
+boot('khampha');
+
+const FRAMES=[
+  {
+    sh:'star',c:'#FFD700',sc:'hoian',name:'Đèn ông sao',
+    desc:'Khung tre năm cánh căng giấy kiếng đỏ, vàng, xanh cùng vòng tròn trăng rằm. Mỗi khi nến sáng, ngôi sao nhỏ lung linh theo bước chân trẻ trên đường làng.',
+    parts:[
+      {label:'Phần 1 · Hành trình ánh sáng',title:'Đèn ông sao (Phần 1)',note:'Tập 1 · Mở đầu Hành trình ánh sáng & biểu tượng ngôi sao năm cánh.',src:'audio/den-ong-sao-phan-1.m4a'},
+      {label:'Phần 2 · Cấu tạo & ý nghĩa',title:'Đèn ông sao (Phần 2)',note:'Tập 1 · Cấu trúc đối xứng tâm và cách nghệ nhân tạo tác.',src:'audio/den-ong-sao-phan-2.m4a'}
+    ]
+  },
+  {
+    sh:'cube',c:'#3FA7D6',sc:'school',name:'Đèn kéo quân',video:'video/den-keo-quan.mp4',
+    desc:'Vòng giấy bên trong quay theo luồng khí nóng, đưa hình ảnh dân gian nối nhau qua ô cửa — như một cuốn phim nhỏ biết kể chuyện dưới ánh nến.',
+    parts:[
+      {label:'Tập 2',title:'Đèn kéo quân',note:'Tập 2 · Rạp chiếu phim thu nhỏ thế kỷ XVIII – XIX.',src:'audio/den-keo-quan.m4a'}
+    ]
+  },
+  {
+    sh:'fish',c:'#FF8C42',sc:'river',name:'Đèn cá chép',video:'video/den-ca-chep.mp4',
+    desc:'Cá chép vượt vũ môn hóa rồng mang theo lời chúc học hành tấn tới. Thân cá uốn cong mềm mại, vây đuôi nhẹ rung trong gió đêm.',
+    parts:[
+      {label:'Tập 3',title:'Đèn cá chép',note:'Tập 3 · Lời chúc kiên trì vượt vũ môn hóa rồng.',src:'audio/den-ca-chep.m4a'}
+    ]
+  },
+  {
+    sh:'butterfly',c:'#9B5DE5',sc:'home',name:'Đèn bươm bướm',video:'video/den-buom-buom.mp4',
+    desc:'Đôi cánh đối xứng dán giấy kiếng đa sắc, điểm nhũ kim tuyến lấp lánh, bay lượn nhẹ nhàng mang điềm lành trong đêm trăng.',
+    parts:[
+      {label:'Tập 4',title:'Đèn bươm bướm',note:'Tập 4 · Đôi cánh rực rỡ nhất của đêm hội trăng rằm.',src:'audio/den-buom-buom.m4a'}
+    ]
+  },
+  {
+    sh:'rabbit',c:'#F5EAD9',sc:'school',name:'Đèn thỏ',video:'video/den-tho.mp4',
+    desc:'Chú thỏ ngọc đáng yêu từ truyền thuyết cung trăng, đôi tai dài phơ phất trong làn gió thu.',
+    parts:[{label:'Tập 6',title:'Đèn thỏ – Người bạn của chị Hằng',note:'Tập 6 · Câu chuyện về chiếc đèn thỏ trong đêm Trung thu.',src:'audio/den-tho.m4a'}]
+  },
+  {
+    sh:'round',c:'#D84B2A',sc:'river',name:'Đèn tròn truyền thống',
+    desc:'Đèn tròn cổ truyền uốn nan tre đều đặn, tỏa ánh sáng ấm áp bên hiên nhà và bến sông.',
+    parts:[{label:'Tập 5',title:'Đèn lồng truyền thống',note:'Tập 5 · Tập thuyết minh được cung cấp trong bộ tư liệu.',src:'audio/den-tron-truyen-thong.m4a'}]
+  },
+  {
+    sh:'round',c:'#FFD700',sc:'home',name:'Đèn lồng giấy xếp',
+    desc:'Những nếp giấy xếp đều tạo nên dáng đèn mềm mại, nhịp nhàng và bền bỉ.',
+    parts:[{label:'Tập 7',title:'Đèn lồng giấy xếp',note:'Tập 7 · Nhịp điệu của sự dẻo dai.',src:'audio/den-giay-xep.m4a'}]
+  },
+  {
+    sh:'hoian',c:'#FF8C42',sc:'hoian',name:'Đèn Hội An',video:'video/den-hoi-an.mp4',
+    desc:'Đèn lụa truyền thống phố Hội với khung tre bọc vải lụa nhiều màu, thắp sáng phố cổ mỗi độ trăng lên.',
+    parts:[{label:'Tập 8',title:'Đèn lồng Hội An – Tinh hoa tỏa sáng',note:'Tập 8 · Nét đẹp đèn lồng phố Hội.',src:'audio/den-hoi-an.m4a'}]
+  }
+];
+
+let n=0,partIdx=0,min=innerWidth<600;
+const au=new Audio();au.preload='metadata';au.volume=ls.get('dr_pv',innerWidth<600?44:70)/100;
+const spAudio=$('#spAudio'),spPlay=$('#spPlay'),spProg=$('#spProg');
+
+function syncDuck(){
+  const voicePlaying=(!au.paused&&!au.ended)||(!spAudio.paused&&!spAudio.ended);
+  if(window.duckBg)duckBg(voicePlaying);
+}
+
+function ui(){
+  const p=!au.paused&&!au.ended;
+  $('#pp').textContent=p?'⏸':'▶';
+  $('#pp').setAttribute('aria-label',p?'Tạm dừng':'Phát');
+  const d=FRAMES[n],part=d.parts[partIdx];
+  $('#pl').textContent=(p?'🔊 ':'🎧 ')+(part?part.title:d.name);
+  syncDuck();
+}
+
+function loadPart(idx,autoplay=false){
+  const d=FRAMES[n];
+  partIdx=idx;
+  au.pause();
+  const part=d.parts[partIdx];
+  $$('.part-btn').forEach((b,k)=>b.classList.toggle('active',k===partIdx));
+  $('#sk').value=0;$('#tm').textContent='00:00 / 00:00';
+  if(!part){
+    au.removeAttribute('src');
+    $('#pt').textContent=d.name;
+    $('#ph').textContent='PODCAST ĐANG CHUẨN BỊ';
+    $('#pd').textContent='Chưa có file thu âm cho mẫu đèn này.';
+    $('#pp').disabled=$('#sk').disabled=true;
+    ui();
+    return;
+  }
+  $('#pp').disabled=$('#sk').disabled=false;
+  au.src=part.src;au.load();
+  $('#pt').textContent=part.title;
+  $('#pd').textContent=part.note;
+  $('#ph').textContent='PODCAST THEO ĐÈN';
+  ui();
+  if(autoplay){spAudio.pause();au.play().catch(()=>{});}
+}
+
+function setP(){
+  const d=FRAMES[n];
+  const pw=$('#pparts');
+  if(d.parts.length>1){
+    pw.hidden=false;
+    pw.innerHTML=d.parts.map((p,k)=>`<button type="button" class="part-btn${k===0?' active':''}" data-p="${k}">${esc(p.label)}</button>`).join('');
+  }else{
+    pw.hidden=true;pw.innerHTML='';
+  }
+  loadPart(0,false);
+}
+
+$('#pparts').onclick=e=>{
+  const b=e.target.closest('[data-p]');
+  if(b)loadPart(+b.dataset.p,true);
+};
+
+au.onerror=()=>{
+  $('#pp').disabled=$('#sk').disabled=true;
+  $('#ph').textContent='PODCAST ĐANG CHUẨN BỊ';
+  $('#pd').textContent='Không tải được file ghi âm cho đèn này.';
+};
+au.onloadedmetadata=()=>{
+  const dur=fmt(au.duration);
+  $('#ph').textContent='PODCAST THEO ĐÈN · '+dur;
+  $('#tm').textContent=fmt(au.currentTime)+' / '+dur;
+};
+au.ontimeupdate=()=>{
+  if(au.duration)$('#sk').value=au.currentTime/au.duration*100;
+  $('#tm').textContent=fmt(au.currentTime)+' / '+fmt(au.duration);
+};
+au.onplay=()=>{spAudio.pause();ui()};
+au.onpause=ui;
+au.onended=()=>{
+  const d=FRAMES[n];
+  if(partIdx+1<d.parts.length){loadPart(partIdx+1,true);}else{ui();}
+};
+
+$('#pp').onclick=()=>{if(au.paused){spAudio.pause();au.play().catch(()=>{})}else au.pause()};
+$('#sk').oninput=()=>{if(au.duration)au.currentTime=$('#sk').value/100*au.duration};
+$('#vl').value=Math.round(au.volume*100);
+$('#vl').oninput=e=>{au.volume=e.target.value/100;ls.set('dr_pv',+e.target.value)};
+
+const mz=()=>$('#pod').classList.toggle('sm',min);
+$('#mi').onclick=()=>{min=true;mz()};
+$('#pl').onclick=()=>{min=false;mz()};
+
+/* Special Podcast Card */
+spPlay.onclick=()=>{if(spAudio.paused){au.pause();spAudio.play().catch(()=>{})}else spAudio.pause()};
+spAudio.onplay=()=>{au.pause();spPlay.textContent='⏸';spPlay.setAttribute('aria-label','Tạm dừng podcast');syncDuck()};
+spAudio.onpause=()=>{spPlay.textContent='▶';spPlay.setAttribute('aria-label','Phát podcast');syncDuck()};
+spAudio.onended=()=>{spPlay.textContent='▶';syncDuck()};
+spAudio.onloadedmetadata=()=>{$('#spDur').textContent=fmt(spAudio.duration)};
+spAudio.ontimeupdate=()=>{
+  $('#spCur').textContent=fmt(spAudio.currentTime);
+  if(spAudio.duration)spProg.value=spAudio.currentTime/spAudio.duration*100;
+};
+spProg.oninput=()=>{if(spAudio.duration)spAudio.currentTime=spProg.value/100*spAudio.duration};
+
+function R(){
+  const d=FRAMES[n];
+  $('#fc').textContent=`${n+1} / ${FRAMES.length}`;
+  $('#sl').innerHTML=art(d.sh,d.c,d.sc,true)+(d.video
+    ? `<video class="lantern-video" controls playsinline preload="metadata" muted aria-label="Video minh họa ${esc(d.name)}"><source src="${d.video}" type="video/mp4">Trình duyệt không hỗ trợ video.</video>`
+    : '');
+  $('#sn').textContent=d.name;
+  $('#sd').textContent=d.desc;
+  $('#dt').innerHTML=FRAMES.map((x,k)=>`<button class="${k===n?'on':''}" data-i="${k}" type="button" aria-label="${esc(x.name)}"></button>`).join('');
+}
+const go=k=>{n=(k+FRAMES.length)%FRAMES.length;R();setP()};
+$('#pr').onclick=()=>go(n-1);
+$('#nt').onclick=()=>go(n+1);
+$('#dt').onclick=e=>{if(e.target.dataset.i)go(+e.target.dataset.i)};
+addEventListener('keydown',e=>{
+  if(['INPUT','TEXTAREA'].includes(e.target.tagName))return;
+  if(e.key==='ArrowLeft')go(n-1);
+  if(e.key==='ArrowRight')go(n+1);
+});
+let x0=0;
+$('#sl').addEventListener('touchstart',e=>x0=e.touches[0].clientX,{passive:true});
+$('#sl').addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>40)go(n+(dx<0?1:-1))});
+
+/* Comments Panel */
+function renderComments(){
+  const uv=userVotes(),items=[...STATE.comments].sort((a,b)=>b.votes-a.votes||b.createdAt-a.createdAt);
+  $('#cmtList').innerHTML=items.map(item=>{
+    const liked=uv.comments.includes(item.id);
+    return `<article class="comment-card">
+      <div class="comment-avatar">${esc((item.author||'B')[0].toUpperCase())}</div>
+      <div class="comment-body"><p>${esc(item.content)}</p><small>${esc(item.author)}</small></div>
+      <button class="vote-chip" type="button" data-cid="${item.id}" ${liked?'disabled':''}>${liked?'♥':'♡'} ${item.votes}</button>
+    </article>`;
+  }).join('');
+}
+$('#cmtInput').oninput=()=>$('#cmtCount').textContent=$('#cmtInput').value.length;
+$('#cmtForm').onsubmit=e=>{
+  e.preventDefault();
+  const txt=$('#cmtInput').value.trim();
+  if(!txt){$('#cmtErr').textContent='Hãy viết một ý kiến nhỏ nhé.';return}
+  if(!requireLogin())return;
+  const u=currentUser();
+  STATE.comments.unshift({id:Date.now(),content:txt,author:u.name,authorId:u.id,votes:0,createdAt:Date.now()});
+  saveState();addPoints(3,'Gửi ý kiến mùa trăng');
+  $('#cmtErr').textContent='';e.target.reset();$('#cmtCount').textContent='0';
+  renderComments();
+};
+$('#cmtList').onclick=e=>{
+  const b=e.target.closest('[data-cid]');if(!b)return;
+  if(!requireLogin())return;
+  const id=+b.dataset.cid,uv=userVotes(),item=STATE.comments.find(x=>x.id===id);
+  if(!item||uv.comments.includes(id))return;
+  item.votes++;uv.comments.push(id);currentUser().votesGiven++;
+  saveState();addPoints(2,'Ủng hộ ý kiến');renderComments();
+};
+document.addEventListener('dr-auth-change',renderComments);
+
+R();setP();mz();renderComments();
+</script>
+</body>
+</html>
